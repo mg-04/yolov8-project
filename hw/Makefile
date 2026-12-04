@@ -99,3 +99,23 @@ $(BUILD)/top/simv: $(RTL_ALL) verif/src/tb_top.sv rtl/stub_guard.vh Makefile
 # stub guard from fatal to a warning so the sequencer can be seen to complete.
 # Drop the define once the last file leaves rtl/stub.args, and a stubbed path
 # becomes a hard failure again.
+
+# --- work tracker ---------------------------------------------------------
+.PHONY: status next
+status:
+	@./pm.py
+next:
+	@./pm.py next
+
+# The project page reads blocks.toml from GitHub; `site` only refreshes its fallback copy.
+SITE ?= /home/mgong2/tools/mg-04.github.io
+STATE ?= https://raw.githubusercontent.com/mg-04/mg-04.github.io/pm-state/radhard-cnn.json
+.PHONY: site pull
+# Fold status and owner changes made on the page back into blocks.toml.
+pull:
+	@./pm.py pull $(STATE)
+
+site:
+	@./pm.py check
+	@./pm.py json > $(SITE)/_data/radhard_cnn/tasks.json
+	@echo "wrote $(SITE)/_data/radhard_cnn/tasks.json"

@@ -1,0 +1,601 @@
+# Work tracker and research log, read by ./pm.py and by the project page.
+# A track is a path; its steps run in file order.
+#   [track]        title, goal
+#   [track.step]   title, type, status, owner, note, needs, files
+#   [[log]]        date, kind, title, body; optional step and links. Add new entries at the end.
+#   type    research | decision | design | rtl | hardware | verify | test
+#           rtl is Verilog on the die; hardware is anything else that gets built
+#   status  todo | doing | review | done
+#   kind    meeting | decision | result | finding | question | reference
+# A step waits on the step before it in its track, plus anything in `needs`.
+# `files` are paths relative to hw/, checked against rtl/stub.args.
+# A log entry with step = "track.step" shows on that card. A link is its label, then the URL.
+# No escapes: keep backslashes out of values, and double quotes out of one-line values.
+
+[datapath]
+title = "Datapath protection"
+goal = "Catch a wrong result coming out of the arithmetic"
+
+[datapath.survey]
+title = "Survey protection schemes"
+type = "research"
+status = "done"
+owner = ""
+note = "Duplication, activation clipping, interval shadow, output bound and ABFT compared in analysis/fp16."
+
+[datapath.mechanism]
+title = "Choose ABFT"
+type = "decision"
+status = "doing"
+owner = ""
+note = "Checksum-based check, proposed. Confirmed with Ken."
+
+[datapath.abft-fp]
+title = "ABFT on FP"
+type = "research"
+status = "doing"
+owner = ""
+note = "An exact check needs a fixed-point accumulator of 42 to 58 bits. Left: rerun on the weights the chip loads, and simulate the checksum on the real loop order."
+
+[datapath.format]
+title = "MAC lanes"
+type = "decision"
+status = "todo"
+owner = ""
+note = "Proposed: FP16 storage, about 60-bit exact accumulator, lanes across output channels so the checksum also covers weights. Input activations still need their own cover."
+
+[datapath.model]
+title = "SW model"
+type = "design"
+status = "todo"
+owner = ""
+note = "Bit-accurate reference"
+
+[datapath.hardware]
+title = "Datapath HW"
+type = "rtl"
+status = "todo"
+owner = ""
+files = ["rtl/mac/mac_array.v", "rtl/mac/golden.v"]
+note = "Custom Verilog: arithmetic lanes, a checksum lane and the compare."
+
+[datapath.verify]
+title = "Simulation"
+type = "verify"
+status = "todo"
+owner = ""
+
+[weights]
+title = "Weight memory protection"
+goal = "Catch or correct a flipped bit in a stored weight"
+
+[weights.survey]
+title = "Survey weight protection"
+type = "research"
+status = "done"
+owner = ""
+note = "ECC, range checks, check bits hidden in the mantissa, per-channel checksums."
+
+[weights.range]
+title = "Exponent range check"
+type = "research"
+status = "done"
+owner = ""
+note = "The top exponent bit is never set in a trained weight; a per-channel bound catches most of the rest."
+
+[weights.readpath]
+title = "Checked read path"
+type = "rtl"
+status = "done"
+owner = ""
+files = ["rtl/check/sentry_check.v", "rtl/check/secded.v", "rtl/check/bound_table.v", "rtl/readpath/weight_read_check.v"]
+note = "Range check and ECC on every weight read. Implemented and verified."
+
+[weights.zerospace]
+title = "Mantissa check-bit cost"
+type = "research"
+status = "done"
+owner = ""
+note = "Hiding check bits in the low mantissa bits. 2 bits: 4 of 638 detections change. 5 bits: roughly 4 to 7 percent."
+
+[weights.multibit]
+title = "Multi-bit comparison"
+type = "research"
+status = "todo"
+owner = ""
+note = "Compare the modes when several bits flip at once."
+
+[weights.modes]
+title = "Choose modes and ECC width"
+type = "decision"
+status = "todo"
+owner = ""
+note = "ECC per 16-bit weight costs 37.5 percent; per 128-bit row costs 7 percent and corrects less."
+
+[weights.selectable]
+title = "Selectable read path"
+type = "rtl"
+status = "todo"
+owner = ""
+note = "One read path that switches between the chosen modes."
+
+[host]
+title = "Rad-hard host"
+goal = "Something trusted that loads weights and drives recovery"
+
+[host.survey]
+title = "Survey host options"
+type = "research"
+status = "todo"
+owner = ""
+note = "Hardened cores, on the die or on the board, and what the group can reuse."
+
+[host.choice]
+title = "SPI or rad-hard CPU"
+type = "decision"
+status = "todo"
+owner = ""
+
+[host.protocol]
+title = "Host protocol"
+type = "design"
+status = "todo"
+owner = ""
+note = "Load, readback and recovery commands. The SPI register map exists; readback and recovery are missing."
+
+[host.hardware]
+title = "Host hardware or IP"
+type = "hardware"
+status = "todo"
+owner = ""
+
+[host.recovery]
+title = "Recovery flow"
+type = "hardware"
+status = "todo"
+owner = ""
+needs = ["datapath.hardware"]
+note = "Reload a weight or recompute a tile after a detected fault."
+
+[engine]
+title = "Conv engine"
+goal = "The loop that walks a layer and feeds the arithmetic"
+
+[engine.sequencer]
+title = "Sequencer and top"
+type = "rtl"
+status = "done"
+owner = ""
+files = ["rtl/control/ctrl.v", "rtl/control/spi_cfg.v", "rtl/top.v"]
+
+[engine.loops]
+title = "Loop order and kernels"
+type = "decision"
+status = "todo"
+owner = ""
+
+[engine.addressing]
+title = "Addressing"
+type = "rtl"
+status = "todo"
+owner = ""
+needs = ["datapath.format"]
+files = ["rtl/control/addrgen.v", "rtl/mac/actwin.v"]
+note = "Address generation and the activation window."
+
+[engine.tmr]
+title = "Harden control"
+type = "rtl"
+status = "todo"
+owner = ""
+note = "Triplicate the sequencer and address state."
+
+[engine.chip]
+title = "Whole-chip simulation"
+type = "verify"
+status = "todo"
+owner = ""
+note = "A smoke test of SPI and the sequencer runs today."
+needs = ["datapath.verify"]
+
+[inject]
+title = "Fault injection"
+goal = "Produce faults on demand, so coverage can be measured without a beam"
+
+[inject.model]
+title = "Fault model"
+type = "research"
+status = "done"
+owner = ""
+note = "From the software campaigns. 18,432 injections: risk concentrates in the top exponent bit, and most corruption is silent."
+
+[inject.weights]
+title = "Weight-read injector"
+type = "rtl"
+status = "done"
+owner = ""
+files = ["rtl/readpath/fault_inject.v"]
+
+[inject.counters]
+title = "Event counters"
+type = "rtl"
+status = "todo"
+owner = ""
+note = "Counts caught, missed and false events. Nothing blocks this."
+files = ["rtl/control/counters.v"]
+
+[inject.plan]
+title = "Datapath injection plan"
+type = "design"
+status = "todo"
+owner = ""
+note = "Where to inject: product, accumulator and input activation."
+
+[inject.datapath]
+title = "Datapath injectors"
+type = "rtl"
+status = "todo"
+owner = ""
+needs = ["datapath.hardware"]
+
+[cell]
+title = "Robust memory cell"
+goal = "Spend a stronger SRAM cell only on the bits that matter"
+
+[cell.rank]
+title = "Rank bit columns"
+type = "research"
+status = "todo"
+owner = ""
+note = "The top exponent bit can be gated for free. Candidates are the next exponent bits and the sign."
+
+[cell.priorart]
+title = "Prior art"
+type = "research"
+status = "todo"
+owner = ""
+note = "Mixed-cell SRAM arrays built for radiation."
+
+[cell.columns]
+title = "Choose columns"
+type = "decision"
+status = "todo"
+owner = ""
+note = "Which bit columns get the robust cell."
+
+[cell.array]
+title = "Cell array design"
+type = "design"
+status = "todo"
+owner = ""
+needs = ["weights.modes"]
+note = "A custom column in the macro, or a separate small array."
+
+[tapeout]
+title = "Tapeout"
+goal = "From gates to a layout that passes checks"
+
+[tapeout.synth]
+title = "Synthesis flow"
+type = "design"
+status = "todo"
+owner = ""
+note = "With timing constraints."
+
+[tapeout.sram]
+title = "Weight SRAM macro"
+type = "design"
+status = "todo"
+owner = ""
+needs = ["weights.modes", "cell.columns"]
+
+[tapeout.layout]
+title = "The great future"
+type = "design"
+status = "todo"
+owner = ""
+
+[beam]
+title = "Bring-up and beam test"
+goal = "Measure real upsets and compare them with injected ones"
+
+[beam.script]
+title = "Bring-up script"
+type = "test"
+status = "todo"
+owner = ""
+note = "Runs from a PC over SPI."
+
+[beam.board]
+title = "Test board"
+type = "design"
+status = "todo"
+owner = ""
+note = "With a current monitor and remote power cycle."
+
+[beam.plan]
+title = "Beam plan"
+type = "decision"
+status = "todo"
+owner = ""
+note = "Facility, particle and date."
+
+[beam.fpga]
+title = "FPGA host"
+type = "hardware"
+status = "todo"
+owner = ""
+needs = ["host.choice"]
+note = "Drives the chip during beam runs."
+
+[beam.campaign]
+title = "Beam campaign"
+type = "test"
+status = "todo"
+owner = ""
+needs = ["tapeout.layout"]
+note = "Compare injected error rates with real ones."
+
+
+# --- research log, oldest first ------------------------------------------
+
+[[log]]
+date = "2026-11-29"
+kind = "reference"
+step = "datapath.survey"
+title = "Papers behind the compute-path schemes"
+body = """
+ABFT checks a linear operation with a checksum computed a second way. The
+interval method runs a reduced-precision copy of the datapath in interval
+arithmetic and flags a result that falls outside its bounds; the CosmIC FFT
+test chip implements it. Range restriction clips activations to the range
+seen in fault-free runs.
+"""
+links = [
+  "ABFT, original: Huang and Abraham, Algorithm-Based Fault Tolerance for Matrix Operations (IEEE Trans. Computers, 1984) https://doi.org/10.1109/TC.1984.1676475",
+  "ABFT for convolutions: Zhao et al., FT-CNN (IEEE TPDS, 2021) https://arxiv.org/abs/2003.12203",
+  "Interval checking and the CosmIC chip: Tang, Franchetti, Mai et al., Towards an Algorithm-based Approach for Soft Error Tolerance using Interval Arithmetic (HPEC 2025) https://users.ece.cmu.edu/~franzf/papers/2025_HPEC_Tang_L.pdf",
+  "Range restriction: Chen, Li and Pattabiraman, Ranger (DSN 2021) https://arxiv.org/abs/2003.13874",
+]
+
+[[log]]
+date = "2026-11-29"
+kind = "reference"
+step = "weights.survey"
+title = "Papers behind the weight-protection schemes"
+body = """
+SECDED adds check bits to every stored word and corrects one flipped bit. A
+range check keeps a bound per channel and rejects a weight that falls
+outside it. Zero-space schemes put the check bits inside the weight itself,
+in bits that carry little information, so they need no extra memory. A
+group checksum keeps a short signature per group of weights and zeroes a
+group that fails.
+"""
+links = [
+  "SECDED: Hsiao, A Class of Optimal Minimum Odd-weight-column SEC-DED Codes (IBM J. Research and Development, 1970) https://doi.org/10.1147/rd.144.0395",
+  "Range check: Abumandour, Ramischetty, Venkataramani and Alameldeen, WeightSentry: Real-Time Bit-Flip Protection for Deep Neural Networks on GPUs (HASP 2025) https://doi.org/10.1145/3768725.3768734",
+  "Parameter clipping: Wen et al., Anomaly-Driven Defense: Mitigating Bit-Flip Attacks in Deep Neural Networks via Runtime Parameter Clipping (ICIC 2025) https://doi.org/10.1007/978-981-96-9946-9_32",
+  "Zero-space ECC: Guan et al., In-Place Zero-Space Memory Protection for CNN (NeurIPS 2019) https://arxiv.org/abs/1910.14479",
+  "Check bits in the mantissa (MSET, CEP): Ahmadilivani et al., Effective and Memory-Efficient Alternatives to ECC for Reliable Large-Scale DNNs (arXiv, 2026) https://arxiv.org/abs/2605.07417",
+  "Group checksums: Li, Rakin, He, Fan and Chakrabarti, RADAR: Run-time Adversarial Weight Attack Detection and Accuracy Recovery (DATE 2021) https://arxiv.org/abs/2101.08254",
+]
+
+[[log]]
+date = "2026-11-29"
+kind = "reference"
+step = "datapath.abft-fp"
+title = "Papers on checksums under floating point"
+body = """
+A checksum compared in floating point never matches exactly, because the two
+sides round differently, so the check needs a tolerance that hides small
+faults. One answer is to bound the rounding error at run time. The other is
+to accumulate exactly in a wide fixed-point register and round once, which
+turns the comparison into an equality.
+"""
+links = [
+  "Checksums for convolutions: Hari et al., Making Convolutions Resilient via Algorithm-Based Error Detection Techniques (arXiv, 2020) https://arxiv.org/abs/2006.04984",
+  "Rounding-error bounds for the check: Braun, Halder and Wunderlich, A-ABFT: Autonomous Algorithm-Based Fault Tolerance for Matrix Multiplications on Graphics Processing Units (DSN 2014) https://doi.org/10.1109/DSN.2014.48",
+  "Exact accumulation for neural networks: Johnson, Rethinking floating point for deep learning (arXiv, 2018) https://arxiv.org/abs/1811.01721",
+  "Exact accumulator hardware: Uguen and de Dinechin, Design-space exploration for the Kulisch accumulator (2017) https://hal.science/hal-01488916",
+]
+
+[[log]]
+date = "2026-11-29"
+kind = "reference"
+step = "weights.range"
+title = "Papers behind the exponent range check"
+body = """
+One flipped exponent bit can multiply a weight by a huge factor, and that is
+where most of the damage comes from. A bound stored per channel catches it,
+because a trained weight never needs the top of the exponent range. Ranger
+applies the same idea to activations.
+"""
+links = [
+  "Why the exponent matters: Hong, Frigo, Kaya, Giuffrida and Dumitras, Terminal Brain Damage: Exposing the Graceless Degradation in Deep Neural Networks Under Hardware Fault Attacks (USENIX Security 2019) https://www.usenix.org/conference/usenixsecurity19/presentation/hong",
+  "Per-channel bound: Abumandour, Ramischetty, Venkataramani and Alameldeen, WeightSentry: Real-Time Bit-Flip Protection for Deep Neural Networks on GPUs (HASP 2025) https://doi.org/10.1145/3768725.3768734",
+  "The same idea on activations: Chen, Li and Pattabiraman, Ranger (DSN 2021) https://arxiv.org/abs/2003.13874",
+]
+
+[[log]]
+date = "2026-11-29"
+kind = "reference"
+step = "weights.zerospace"
+title = "Papers on check bits stored inside the weight"
+body = """
+These schemes need no extra memory: the check bits replace weight bits that
+carry little information. Guan et al. train the network so that most weights
+leave a bit free. MSET keeps two copies of the top exponent bit in the two
+lowest mantissa bits and takes a majority vote. Sparrow ECC and UniCASE
+protect only the bits that matter most.
+"""
+links = [
+  "Zero-space ECC: Guan et al., In-Place Zero-Space Memory Protection for CNN (NeurIPS 2019) https://arxiv.org/abs/1910.14479",
+  "MSET and CEP: Ahmadilivani et al., Effective and Memory-Efficient Alternatives to ECC for Reliable Large-Scale DNNs (arXiv, 2026) https://arxiv.org/abs/2605.07417",
+  "Selective ECC in a 16-bit float: Hassan and Rehman, UniCASE: A Unified 16-bit Floating-Point Format with Criticality-Aware Selective ECC for Efficient DNN Protection (arXiv, 2026) https://arxiv.org/abs/2609.22590",
+  "Protecting only the top bits: Kim et al., Sparrow ECC: A Lightweight ECC Approach for HBM Refresh Reduction towards Energy-efficient DNN Inference (ISLPED 2024) https://doi.org/10.1145/3665314.3670825",
+  "Keyed parity inside the weights: Rahaman et al., SANAI: Secure ECC Distributed Keyed Parity Embedded in Weights for Protecting Neural Networks against Bit-Flip Attacks (arXiv, 2026) https://arxiv.org/abs/2611.02042",
+]
+
+[[log]]
+date = "2026-11-29"
+kind = "reference"
+step = "weights.multibit"
+title = "Papers on multi-bit upsets"
+body = """
+One particle can flip several neighbouring cells, and the share of such
+events grows as cells shrink. A code that corrects one bit per word then
+misses or miscorrects. The comparison should use measured upset patterns,
+not only independent single flips.
+"""
+links = [
+  "Multi-cell upsets against technology node: Ibe et al., Impact of Scaling on Neutron-Induced Soft Error in SRAMs From a 250 nm to a 22 nm Design Rule (IEEE Trans. Electron Devices, 2010) https://doi.org/10.1109/TED.2010.2047907",
+  "ECC against multi-bit upsets in DNN accelerators: Park, Gorgin and Kim, PoP-ECC: Robust and Flexible Error Correction against Multi-Bit Upsets in DNN Accelerators (DAC 2025) https://doi.org/10.1109/DAC63849.2025.11133373",
+  "Fault patterns measured under a neutron beam: dos Santos et al., Characterizing a Neutron-Induced Fault Model for Deep Neural Networks (IEEE Trans. Nuclear Science, 2023) https://arxiv.org/abs/2211.13094",
+]
+
+[[log]]
+date = "2026-11-29"
+kind = "reference"
+step = "cell.rank"
+title = "Papers on which bits matter"
+body = """
+Sensitivity is very uneven across bit positions: the high exponent bits
+dominate and the mantissa barely matters. That ranking decides where a
+stronger cell or selective ECC pays off.
+"""
+links = [
+  "Single-bit sensitivity: Hong et al., Terminal Brain Damage (USENIX Security 2019) https://www.usenix.org/conference/usenixsecurity19/presentation/hong",
+  "Bit position and data type: Li et al., Understanding Error Propagation in Deep Learning Neural Network (DNN) Accelerators and Applications (SC 2017) https://doi.org/10.1145/3126908.3126964",
+  "Selective protection by criticality: Hassan and Rehman, UniCASE (arXiv, 2026) https://arxiv.org/abs/2609.22590",
+]
+
+[[log]]
+date = "2026-11-29"
+kind = "reference"
+step = "cell.priorart"
+title = "Papers on hardened and mixed SRAM cells"
+body = """
+Hardened cells such as DICE and Quatro hold each bit on extra nodes so that
+one struck node cannot flip it, at 10 to 12 transistors against 6. A hybrid
+array uses the larger cell only for the significant bits of each word; this
+was shown for neural-network weights under voltage scaling, not radiation.
+"""
+links = [
+  "DICE cell: Calin, Nicolaidis and Velazco, Upset Hardened Memory Design for Submicron CMOS Technology (IEEE Trans. Nuclear Science, 1996) https://doi.org/10.1109/23.556880",
+  "Quatro 10T cell: Jahinuzzaman, Rennie and Sachdev, A Soft Error Tolerant 10T SRAM Bit-Cell With Differential Read Capability (IEEE Trans. Nuclear Science, 2009) https://doi.org/10.1109/TNS.2009.2032090",
+  "Stronger cell on the significant bits only: Srinivasan et al., Significance Driven Hybrid 8T-6T SRAM for Energy-Efficient Synaptic Storage in Artificial Neural Networks (DATE 2016) https://doi.org/10.3850/9783981537079_0909",
+]
+
+[[log]]
+date = "2026-11-29"
+kind = "reference"
+step = "inject.model"
+title = "Papers behind the fault model"
+body = """
+Software injection usually flips one bit in one weight. Beam experiments on
+GPUs report fault patterns that a single flipped bit does not reproduce, so
+injected and real error rates can differ. The chip carries both sources so
+that the gap can be measured.
+"""
+links = [
+  "Single-bit sensitivity: Hong et al., Terminal Brain Damage (USENIX Security 2019) https://www.usenix.org/conference/usenixsecurity19/presentation/hong",
+  "Error propagation by bit position and layer: Li et al., Understanding Error Propagation in Deep Learning Neural Network (DNN) Accelerators and Applications (SC 2017) https://doi.org/10.1145/3126908.3126964",
+  "Beam-measured fault model: dos Santos et al., Characterizing a Neutron-Induced Fault Model for Deep Neural Networks (IEEE Trans. Nuclear Science, 2023) https://arxiv.org/abs/2211.13094",
+]
+
+[[log]]
+date = "2026-11-30"
+kind = "question"
+step = "datapath.format"
+title = "Input buffer protection"
+body = """
+Options: parity on the activation buffer, or a checksum carried from the
+previous layer's output.
+"""
+
+[[log]]
+date = "2026-11-30"
+kind = "result"
+step = "datapath.survey"
+title = "ABFT checksum is the tightest compute-path check"
+body = """
+On one layer, the clean checksum mismatch is 0.082 of the output scale in
+FP16 arithmetic and zero in exact arithmetic. Scattered multi-bit faults
+are always flagged; 16 flips in one row are flagged 98.4 percent of the
+time.
+"""
+
+[[log]]
+date = "2026-12-01"
+kind = "result"
+step = "weights.zerospace"
+title = "Stealing 2 mantissa bits costs almost nothing"
+body = """
+With the stolen bits rounded away, 4 of 638 detections change at 2 bits and
+roughly 4 to 7 percent at 5 bits. Zeroing the bits instead biases every
+weight downward and overstates the cost several times over.
+"""
+
+[[log]]
+date = "2026-12-01"
+kind = "finding"
+step = "host.survey"
+title = "How other CNN accelerator chips are hosted"
+body = """
+Research chips are one reconfigurable layer engine with a host that holds
+the network, usually an FPGA or microcontroller board. The closest hardened
+design found duplicates the datapath and is not yet silicon. No beam-tested
+CNN accelerator with algorithmic protection turned up in a short search;
+not an exhaustive prior-art check.
+"""
+links = [
+  "Layer engine with an off-chip host: Chen, Krishna, Emer and Sze, Eyeriss: An Energy-Efficient Reconfigurable Accelerator for Deep Convolutional Neural Networks (IEEE JSSC, 2017) https://doi.org/10.1109/JSSC.2016.2616357",
+  "Another layer engine: Cavigelli and Benini, Origami: A 803 GOp/s/W Convolutional Network Accelerator (arXiv, 2015) https://arxiv.org/abs/1512.04295",
+  "Hardened accelerator, not yet silicon: Tedeschi et al., Safe-NEureka: a Hybrid Modular Redundant DNN Accelerator for On-board Satellite AI Processing (arXiv, 2026) https://arxiv.org/abs/2602.04803",
+  "Beam-tested fault-tolerant RISC-V chip: Rogenmoser et al., Trikarenos: Design and Experimental Characterization of a Fault-Tolerant 28nm RISC-V-based SoC (arXiv, 2024) https://arxiv.org/abs/2407.05938",
+  "Soft CPU for an FPGA host: VexRiscv https://github.com/SpinalHDL/VexRiscv",
+  "SoC builder around it: LiteX https://github.com/enjoy-digital/litex",
+]
+
+[[log]]
+date = "2026-12-01"
+kind = "result"
+step = "datapath.abft-fp"
+title = "An exact accumulator for FP needs 42 to 58 bits"
+body = """
+FP16 storage with a **fixed-point accumulator**, rounded once at the end.
+Weights and activations both reach subnormals in nearly every layer, but
+the largest accumulated magnitude stays below 2^6, so an exact window fits
+in about 60 bits for all 64 layers. (Measured on unfused weights, 32 images.)
+"""
+
+[[log]]
+date = "2026-12-02"
+kind = "question"
+step = "cell.rank"
+title = "Which bit columns deserve a robust cell?"
+body = """
+The exponent MSB is zero in every trained conv channel except one fixed
+projection, so it can be gated on read for free. Robust cells look more
+useful on the next exponent bits and the sign. Needs a per-bit ranking.
+"""
+
+[[log]]
+date = "2026-12-02"
+kind = "meeting"
+title = "Advisor meeting: protect the compute path"
+body = """
+Agreed to protect the compute path as well as the weights. Faults will come
+from on-chip injection and from a beam. Two additions to explore: a
+rad-hard host CPU that loads the weights, and a more robust SRAM cell for
+selected bit columns.
+"""
+
+[[log]]
+date = "2026-12-03"
+kind = "question"
+step = "datapath.format"
+title = "Lane Arrangement"
+body = """
+How to size and arrange the MAC lanes (per channel? per pixel?) This will affet our checksum scheme.
+"""
