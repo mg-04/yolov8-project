@@ -34,6 +34,7 @@ subset images was SDC, which is sensitive but upward-biased.
 | folder | question |
 |---|---|
 | [blast/](blast/) | how much of the output tensor does one fault change? |
+| [fp16/](fp16/) | what the tapeout should check in FP16, and how tight each check must be |
 | [geometry/](geometry/) | how far do boxes move, and which objects are lost or invented? |
 | [multibit/](multibit/) | accumulated faults, magnitude-stratified sampling, cross-architecture census |
 | [partition/](partition/) | splitting the model across a trust boundary |
