@@ -41,6 +41,7 @@ analysis/            main campaign       summarize.py  plot_layers.py  analyze.p
 analysis/blast/      blast radius: how much of the output one fault changes
 analysis/geometry/   box geometry and SDC event identity
 analysis/multibit/   accumulated faults, magnitude stratification, cross-model census
+analysis/fp16/       what the chip should check in FP16, and how tightly
 analysis/partition/  splitting the model toward FPGA fabric
 demos/               superseded one-off scripts from the exploratory phase
 results/             campaign CSVs and logs  (gitignored)
@@ -61,90 +62,44 @@ cd hw && make test && make test-read    # RTL equivalence and read path
 
 ---
 
-# Current work: the weight read path in silicon
+# Current work: a protected conv engine test chip
 
-The defence is a one-sided exponent bound per output channel: a weight is rejected
-when its exponent exceeds the largest exponent that channel legitimately holds. The
-chip exists to measure that check against SECDED under real upsets, including
-multi-bit upsets, which simulation cannot produce.
+One convolution engine with a weight SRAM, and selectable protection on both the
+stored weights and the arithmetic. The chip measures what each protection costs
+and what it misses, under on-chip fault injection and under a beam, including
+multi-bit upsets that the software campaigns cannot produce.
 
-## Architecture
+| surface | protection | state |
+|---|---|---|
+| weight SRAM | selectable: none, exponent bound, 2-bit zero-space replica, SECDED | bound and SECDED in RTL |
+| compute path | ABFT checksum lane over an exact wide accumulator | planned |
+| control | TMR | bound table done |
+| selected bit columns | a more robust SRAM cell | under discussion |
 
 ```
 S0  address generate          weight address, bound address
 S1  SRAM read                 22-bit word: FP16[15:0] + Hamming[20:16] + parity[21]
 S2  inject + check            address-gated XOR, then SECDED decode || bound check
-S3  MAC                       8x FP16, accumulate
+S3  MAC                       8 lanes, accumulate, compare
 ```
 
-Both checkers see the same faulted read. SECDED is the oracle, not a competitor:
-its syndrome says what actually happened, so every bound-check verdict can be
-scored as caught / missed / false / clean. The injector is gated on address *and*
-region, because weights and activations share one SRAM macro and a mistyped
-address must not score as a weight fault.
+Both weight checkers see the same faulted read, so SECDED's syndrome scores
+every bound-check verdict as caught, missed, false or clean.
 
-| block | cells (FP16, Yosys generic) |
-|---|---|
-| `sentry_check` — the check itself | **28** |
-| `secded_encode` | 36 |
-| `secded_decode` | 118 |
-| `fault_inject` (address + region gated) | 124 |
-| `bound_table` (DEPTH=72, TMR) | **4,765** |
-| `weight_read_check` total | 5,095 |
+Measured so far:
 
-## Results
+- **Storage.** Per-channel exponent bounds need 64 B on a 64x64x3x3 layer
+  against 27.0 kB of SECDED check bits, 432x less metadata.
+- **Gates.** The FP16 exponent check is 28 cells; the published candidate search
+  would add 161 and never changes the result.
+- **Compute path.** An ABFT checksum is exact with a fixed-point accumulator of
+  about 60 bits, and flags 98.4% of 16-bit bursts in one row.
+- **Verification.** 7,680 equivalence vectors with 0 mismatches; all 22
+  single-bit and 924 double-bit patterns against SECDED.
 
-**Storage is the headline, not gates.** Per-channel exponent bounds against SECDED
-check bits, for the same coverage of the dominant failure mode:
-
-| 64x64x3x3 layer (36,864 weights, 64 channels) | metadata |
-|---|---|
-| SECDED, 6 check bits per word | 27.0 kB |
-| exponent 1-sided bound, 1 B per channel | **64 B** |
-
-**432x less metadata**, and 864x on the largest layer (128x256x3x3). Gate count is
-the weaker argument: nobody tapes out to save 180 gates.
-
-**Bound choice, detection only (`REPAIR=0`):**
-
-| bound | metadata | FP32 | FP16 |
-|---|---|---|---|
-| exp 1-sided | 1 B/unit | 46 | **28** |
-| exp 2-sided | 2 B/unit | 116 | 67 |
-| signed | 8 B/unit | 421 | 209 |
-| signed + floor | 9 B/unit | 491 | 248 |
-
-Exponent against signed: **9.2x fewer gates in FP32, 7.5x in FP16.**
-
-**Algorithm 1's candidate search is 85-90% of the block and provably does nothing**
-— the software result showed the first candidate always wins. FP16 1-sided goes
-28 -> 189 gates to add it. Dropping it is the largest single area saving available,
-and it follows from a software finding rather than any hardware work.
-
-**The bound table dominates everything else.** At `DEPTH=72` with TMR it is 4,765
-cells — 93% of the read path, and 170x the 28-gate comparator it feeds. `DEPTH=72`
-matches no yolov8n `Cout` (16/32/64/80/128/256); it is inherited from an old
-figure. Sizing it to the *slice* depth and reloading per slice, with parity instead
-of TMR, gives roughly 370 cells, about **13x smaller**, at no cost — the weight SRAM
-is already reloaded 128 times for the largest layer.
-
-| DEPTH | single bank | TMR x3 |
-|---|---|---|
-| 16 | 338 | 1,115 |
-| 72 (current) | 1,568 | 4,765 |
-| 256 | — | 17,162 |
-
-## Verification
-
-| suite | tool | coverage |
-|---|---|---|
-| `make test` | Verilator | **7,680 vectors, 0 mismatches** — 1,920 per bound mode, real weights with real per-unit bounds, against `weightSentry.Bounds` itself |
-| `make test-read` | VCS | read path, TMR bound vote under a forced bank, address and region gating, **all 22 single-bit and all 924 double-bit flip patterns** against SECDED |
-
-Known gaps, in order: the equivalence vectors are FP32 while the chip is FP16
-(`WS.Bounds` hardcodes the FP32 exponent field); only `flag` is compared, never the
-repaired value, so `REPAIR=1` has no equivalence proof; and the TMR vote is
-one-ninth covered.
+Details, open decisions and the work tracker are in
+**[hw/README.md](hw/README.md)**; the supporting measurements are in
+**[analysis/fp16/](analysis/fp16/)**.
 
 ---
 

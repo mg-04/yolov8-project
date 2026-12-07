@@ -19,7 +19,7 @@ DB = os.path.join(HERE, "blocks.toml")
 STUBS = os.path.join(HERE, "rtl", "stub.args")
 STATUSES = ("todo", "doing", "review", "done")
 TYPES = ("research", "decision", "design", "rtl", "hardware", "verify", "test")
-KINDS = ("meeting", "decision", "result", "finding", "question", "reference")
+KINDS = ("result", "question", "decision", "reference")
 MARK = {"done": "x", "doing": ">", "review": "?", "next": "*", "waiting": "-", "later": " "}
 STEP_KEYS = ("id", "title", "type", "status", "owner", "note", "needs", "files")
 
@@ -212,8 +212,11 @@ def set_field(i, field, value):
     body = m.group(1)
     # the file format has no escapes, so keep quotes and backslashes out of values
     line = field + ' = "' + value.replace('"', "'").replace("\\", "/") + '"\n'
-    if re.search(rf"^{field} = .*\n", body, re.M):
-        body2 = re.sub(rf"^{field} = .*\n", lambda _: line, body, count=1, flags=re.M)
+    # the old value may be a triple-quoted block
+    old = (re.search(rf'^{field} = """.*?"""\n', body, re.S | re.M)
+           or re.search(rf"^{field} = .*\n", body, re.M))
+    if old:
+        body2 = body[:old.start()] + line + body[old.end():]
     else:
         body2 = body.rstrip("\n") + "\n" + line + "\n"
     open(DB, "w").write(text[:m.start(1)] + body2 + text[m.end(1):])

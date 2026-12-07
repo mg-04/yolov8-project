@@ -6,11 +6,13 @@
 #   type    research | decision | design | rtl | hardware | verify | test
 #           rtl is Verilog on the die; hardware is anything else that gets built
 #   status  todo | doing | review | done
-#   kind    meeting | decision | result | finding | question | reference
+#   kind    result | question | decision | reference
 # A step waits on the step before it in its track, plus anything in `needs`.
-# `files` are paths relative to hw/, checked against rtl/stub.args.
+# `files` are paths relative to hw/, checked against rtl/stub.args. The page links each one
+# to the repo on GitHub, so list only files that are pushed.
 # A log entry with step = "track.step" shows on that card. A link is its label, then the URL.
-# In a body, a line starting with "- " is a bullet and a blank line starts a new paragraph.
+# A note or body that needs more than one line goes between triple quotes. There, a line
+# starting with "- " is a bullet and a blank line starts a new paragraph.
 # No escapes: keep backslashes out of values, and double quotes out of one-line values.
 
 [datapath]
@@ -75,21 +77,28 @@ title = "Survey weight protection"
 type = "research"
 status = "done"
 owner = ""
-note = "ECC, range checks, check bits hidden in the mantissa, per-channel checksums."
-
-[weights.range]
-title = "Exponent range check"
-type = "research"
-status = "done"
-owner = ""
-note = "The top exponent bit is never set in a trained weight; a per-channel bound catches most of the rest."
+note = "ECC, range checks, check bits hidden in the mantissa, per-channel checksums. Range check: the top exponent bit is never set in a trained weight; a per-channel bound catches most of the rest."
+files = [
+  "../src/weightSentry.py",
+  "../analysis/sentry/README.md",
+  "../analysis/sentry/exponent_census.py",
+  "../analysis/sentry/coverage_census.py",
+]
 
 [weights.readpath]
 title = "Checked read path"
 type = "rtl"
 status = "done"
 owner = ""
-files = ["rtl/check/sentry_check.v", "rtl/check/secded.v", "rtl/check/bound_table.v", "rtl/readpath/weight_read_check.v"]
+files = [
+  "rtl/check/sentry_check.v",
+  "rtl/check/secded.v",
+  "rtl/check/bound_table.v",
+  "rtl/readpath/weight_read_check.v",
+  "verif/src/tb_sentry_check.cpp",
+  "verif/src/tb_weight_read_check.sv",
+  "verif/src/gen_vectors.py",
+]
 note = "Range check and ECC on every weight read. Implemented and verified."
 
 [weights.zerospace]
@@ -100,29 +109,30 @@ owner = ""
 note = "Hiding check bits in the low mantissa bits. 2 bits: 4 of 638 detections change. 5 bits: roughly 4 to 7 percent."
 
 [weights.multibit]
-title = "Multi-bit comparison"
+title = "Multi-bit prootectioon"
 type = "research"
 status = "todo"
 owner = ""
 note = "Compare the modes when several bits flip at once."
+files = ["../analysis/multibit/README.md", "../analysis/multibit/accum_sweep.py"]
 
 [weights.modes]
-title = "Choose modes and ECC width"
+title = "Choose protectino mode*s* and ECC width"
 type = "decision"
 status = "todo"
 owner = ""
-note = "ECC per 16-bit weight costs 37.5 percent; per 128-bit row costs 7 percent and corrects less."
+note = "Extra SRAM bits, not area. ECC per 16-bit weight adds 6 check bits (37.5 percent); per 128-bit row adds 9 (7 percent) but corrects one bit per row instead of one per weight. Biases need a separate choice; see the note."
 
 [weights.selectable]
 title = "Selectable read path"
 type = "rtl"
 status = "todo"
 owner = ""
-note = "One read path that switches between the chosen modes."
+note = "One read path that MUXes between the chosen modes."
 
 [host]
 title = "Rad-hard host"
-goal = "Something trusted that loads weights and drives recovery"
+goal = "**Robust** host that loads weights and drives recovery"
 
 [host.survey]
 title = "Survey host options"
@@ -143,6 +153,7 @@ type = "design"
 status = "todo"
 owner = ""
 note = "Load, readback and recovery commands. The SPI register map exists; readback and recovery are missing."
+files = ["rtl/control/spi_cfg.v"]
 
 [host.hardware]
 title = "Host hardware or IP"
@@ -151,7 +162,7 @@ status = "todo"
 owner = ""
 
 [host.recovery]
-title = "Recovery flow"
+title = "Fault Recovery flow"
 type = "hardware"
 status = "todo"
 owner = ""
@@ -159,21 +170,31 @@ needs = ["datapath.hardware"]
 note = "Reload a weight or recompute a tile after a detected fault."
 
 [engine]
-title = "Conv engine"
-goal = "The loop that walks a layer and feeds the arithmetic"
+title = "Control and datapath addressing"
+goal = "Run a pass, and walk the layer to feed the arithmetic"
 
 [engine.sequencer]
 title = "Sequencer and top"
 type = "rtl"
 status = "done"
 owner = ""
-files = ["rtl/control/ctrl.v", "rtl/control/spi_cfg.v", "rtl/top.v"]
+files = [
+  "rtl/control/ctrl.v",
+  "rtl/control/spi_cfg.v",
+  "rtl/top.v",
+  "verif/src/tb_top.sv",
+]
 
 [engine.loops]
 title = "Loop order and kernels"
 type = "decision"
 status = "todo"
 owner = ""
+note = """
+Find the loop order to maximize our MAC unit usage (depends on the layers of YOLO) and minimize addressing overhead
+- Also memory banking and partitioning
+- Communication schedule with the host
+"""
 
 [engine.addressing]
 title = "Addressing"
@@ -189,7 +210,7 @@ title = "Harden control"
 type = "rtl"
 status = "todo"
 owner = ""
-note = "Triplicate the sequencer and address state."
+note = "Triplicate (?) the sequencer and address state."
 
 [engine.chip]
 title = "Whole-chip simulation"
@@ -208,17 +229,23 @@ title = "Fault model"
 type = "research"
 status = "done"
 owner = ""
-note = "From the software campaigns. 18,432 injections: risk concentrates in the top exponent bit, and most corruption is silent."
+note = "From the software campaigns. 18,432 injections: risk concentrates in the top exponent bit, and most  other corruption is silent."
+files = [
+  "../src/campaign.py",
+  "../src/campaign_act.py",
+  "../src/fi_lib.py",
+  "../analysis/README.md",
+]
 
 [inject.weights]
-title = "Weight-read injector"
+title = "Weight-read injector (XOR)"
 type = "rtl"
 status = "done"
 owner = ""
 files = ["rtl/readpath/fault_inject.v"]
 
 [inject.counters]
-title = "Event counters"
+title = "Error event counters"
 type = "rtl"
 status = "todo"
 owner = ""
@@ -226,14 +253,14 @@ note = "Counts caught, missed and false events. Nothing blocks this."
 files = ["rtl/control/counters.v"]
 
 [inject.plan]
-title = "Datapath injection plan"
+title = "Datapath Injection"
 type = "design"
 status = "todo"
 owner = ""
 note = "Where to inject: product, accumulator and input activation."
 
 [inject.datapath]
-title = "Datapath injectors"
+title = "Datapath Injection"
 type = "rtl"
 status = "todo"
 owner = ""
@@ -241,14 +268,7 @@ needs = ["datapath.hardware"]
 
 [cell]
 title = "Robust memory cell"
-goal = "Spend a stronger SRAM cell only on the bits that matter"
-
-[cell.rank]
-title = "Rank bit columns"
-type = "research"
-status = "todo"
-owner = ""
-note = "The top exponent bit can be gated for free. Candidates are the next exponent bits and the sign."
+goal = "(km's idea, optioonal) Use a stronger SRAM cell for the bits that matter"
 
 [cell.priorart]
 title = "Prior art"
@@ -262,7 +282,7 @@ title = "Choose columns"
 type = "decision"
 status = "todo"
 owner = ""
-note = "Which bit columns get the robust cell."
+note = "Which bit columns get the robust cell. The top exponent bit dominates the risk, but in weights it is already gated for free."
 
 [cell.array]
 title = "Cell array design"
@@ -277,11 +297,12 @@ title = "Tapeout"
 goal = "From gates to a layout that passes checks"
 
 [tapeout.synth]
-title = "Synthesis flow"
+title = "Synthesis and PD flow"
 type = "design"
 status = "todo"
 owner = ""
 note = "With timing constraints."
+files = ["syn/src/synth.py"]
 
 [tapeout.sram]
 title = "Weight SRAM macro"
@@ -289,9 +310,10 @@ type = "design"
 status = "todo"
 owner = ""
 needs = ["weights.modes", "cell.columns"]
+files = ["model/sram_22b.v"]
 
 [tapeout.layout]
-title = "The great future"
+title = "The great future..."
 type = "design"
 status = "todo"
 owner = ""
@@ -366,6 +388,8 @@ SECDED
 Range check
 - Abumandour et al., WeightSentry, HASP 2025 https://doi.org/10.1145/3768725.3768734
 - Wen et al., parameter clipping, ICIC 2025 https://doi.org/10.1007/978-981-96-9946-9_32
+- Chen et al., Ranger (activations), DSN 2021 https://arxiv.org/abs/2003.13874
+- Hong et al., Terminal Brain Damage (why the exponent matters), USENIX Security 2019 https://www.usenix.org/conference/usenixsecurity19/presentation/hong
 Check bits inside the weight
 - Guan et al., zero-space ECC, NeurIPS 2019 https://arxiv.org/abs/1910.14479
 - Ahmadilivani et al., MSET and CEP, arXiv 2026 https://arxiv.org/abs/2605.07417
@@ -386,20 +410,6 @@ Rounding-error bounds
 Exact accumulation
 - Johnson, Rethinking floating point, arXiv 2018 https://arxiv.org/abs/1811.01721
 - Uguen and de Dinechin, Kulisch accumulator, 2017 https://hal.science/hal-01488916
-"""
-
-[[log]]
-date = "2026-11-29"
-kind = "reference"
-step = "weights.range"
-title = "Papers behind the exponent range check"
-body = """
-Why the exponent matters
-- Hong et al., Terminal Brain Damage, USENIX Security 2019 https://www.usenix.org/conference/usenixsecurity19/presentation/hong
-Per-channel bound
-- Abumandour et al., WeightSentry, HASP 2025 https://doi.org/10.1145/3768725.3768734
-Same idea on activations
-- Chen et al., Ranger, DSN 2021 https://arxiv.org/abs/2003.13874
 """
 
 [[log]]
@@ -435,7 +445,7 @@ Beam-measured fault patterns
 [[log]]
 date = "2026-11-29"
 kind = "reference"
-step = "cell.rank"
+step = "cell.columns"
 title = "Papers on which bits matter"
 body = """
 Sensitivity by bit position
@@ -518,7 +528,7 @@ weight downward and overstates the cost several times over.
 
 [[log]]
 date = "2026-12-01"
-kind = "finding"
+kind = "result"
 step = "host.survey"
 title = "How other CNN accelerator chips are hosted"
 body = """
@@ -542,32 +552,32 @@ in about 60 bits for all 64 layers. (Measured on unfused weights, 32 images.)
 """
 
 [[log]]
-date = "2026-12-02"
-kind = "question"
-step = "cell.rank"
-title = "Which bit columns deserve a robust cell?"
-body = """
-The exponent MSB is zero in every trained conv channel except one fixed
-projection, so it can be gated on read for free. Robust cells look more
-useful on the next exponent bits and the sign. Needs a per-bit ranking.
-"""
-
-[[log]]
-date = "2026-12-02"
-kind = "meeting"
-title = "Advisor meeting: protect the compute path"
-body = """
-Agreed to protect the compute path as well as the weights. Faults will come
-from on-chip injection and from a beam. Two additions to explore: a
-rad-hard host CPU that loads the weights, and a more robust SRAM cell for
-selected bit columns.
-"""
-
-[[log]]
 date = "2026-12-03"
 kind = "question"
 step = "datapath.format"
 title = "Lane Arrangement"
 body = """
 How to size and arrange the MAC lanes (per channel? per pixel?) This will affet our checksum scheme.
+"""
+
+[[log]]
+date = "2026-12-07"
+kind = "result"
+step = "weights.modes"
+title = "Biases need their own protection"
+body = """
+How biases differ from weights (fused yolov8n, FP32)
+- 5,728 biases against 3.1 million weights
+- Median magnitude 0.86 against 0.035; 18 percent are 2 or larger, against 0.014 percent
+- A flip is damaging at every exponent bit and the sign, 13 to 24 percent each; in weights one bit dominates
+What that does to each scheme
+- Top exponent bit gate: cannot be used, since 18 percent of biases set that bit
+- Exponent range check: blind to the sign, the largest bias failure
+- Check bits in the mantissa: guard one exponent bit, but bias damage is spread over all of them
+- SECDED or a duplicate copy: works, and is cheap because there are so few biases
+- ABFT: catches a wrong bias if the checksum lane preloads a stored sum of the biases
+Open
+- Rerun in FP16, and decide where biases are stored on the chip
+Source
+- analysis/sentry/README.md, section Biases https://github.com/mg-04/yolov8-project/blob/main/analysis/sentry/README.md#biases
 """
