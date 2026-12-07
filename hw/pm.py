@@ -30,9 +30,25 @@ def link(s):
     return {"label": m.group(1) or m.group(2), "url": m.group(2)} if m else {"label": s, "url": ""}
 
 
+def fold(text):
+    # lines join into one block. A new block starts at a blank line, at a line starting
+    # with "- " (a bullet), and at an unindented line after a bullet (the next topic).
+    blocks, fresh, bullet = [], True, False
+    for raw in text.split("\n"):
+        line = " ".join(raw.split())
+        if not line:
+            fresh = True
+        elif line.startswith("- ") or fresh or (bullet and not raw[:1].isspace()):
+            blocks.append(line)
+            fresh, bullet = False, line.startswith("- ")
+        else:
+            blocks[-1] += " " + line
+    return "\n".join(blocks)
+
+
 def load():
     # the subset blocks.toml uses: [track], [track.step] and [[log]] tables; strings,
-    # """ paragraphs (line breaks are not kept) and lists of strings
+    # """ text (paragraphs and "- " bullets, see fold) and lists of strings
     tracks, log, cur = [], [], None
     lines = open(DB).read().split("\n")
     n = 0
@@ -75,7 +91,7 @@ def load():
                     sys.exit(f'blocks.toml:{n}: unclosed """')
                 v += "\n" + lines[n]
                 n += 1
-            cur[k] = " ".join(v.split('"""')[0].split())
+            cur[k] = fold(v.split('"""')[0])
             continue
         while v.startswith("[") and not v.rstrip().endswith("]"):
             if n >= len(lines):
@@ -134,8 +150,8 @@ def check(tracks, steps, prev, log):
             errs.append(f"{at}: date must be YYYY-MM-DD")
         if e["kind"] not in KINDS:
             errs.append(f"{at}: kind '{e['kind']}'")
-        if not e["title"] or not e["body"]:
-            errs.append(f"{at}: needs a title and a body")
+        if not e["title"]:
+            errs.append(f"{at}: needs a title")
         if e["step"] and e["step"] not in steps:
             errs.append(f"{at}: unknown step '{e['step']}'")
         for l in e["links"]:
