@@ -101,6 +101,11 @@ Details, open decisions and the work tracker are in
 **[hw/README.md](hw/README.md)**; the supporting measurements are in
 **[analysis/fp16/](analysis/fp16/)**.
 
+**Taking a step:** the [tracker page](https://mg-04.github.io/projects/radhard-cnn/)
+shows the work. Put your name on a line of
+[hw/owners.toml](https://github.com/mg-04/yolov8-project/edit/main/hw/owners.toml)
+and commit to `main`.
+
 ---
 
 # Established by the software campaigns

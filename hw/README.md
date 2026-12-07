@@ -49,6 +49,7 @@ hw/
 ├── syn/                      synth.py, synth_results.json (tracked, cited)
 ├── par/ pwr/                 empty until the flow starts
 ├── blocks.toml  pm.py        work tracker
+├── owners.toml               who is on which step
 └── Makefile
 ```
 
@@ -220,23 +221,29 @@ decision, then the hardware. The research log is in the same file, as
 `[[log]]` entries at the end; an entry with `step = "track.step"` shows on
 that card. `pm.py` reads it.
 
+Who is on each step is in [owners.toml](owners.toml), one line per step. To
+take a step, put your name between its quotes and commit to `main`;
+[GitHub's editor](https://github.com/mg-04/yolov8-project/edit/main/hw/owners.toml)
+does it without a clone.
+
 ```sh
 make status                          # every track
 make next                            # steps in progress or ready to start
 ./pm.py next --owner aditi
 ./pm.py set inject.counters status doing
-./pm.py set inject.counters owner ananya
+./pm.py set inject.counters owner ananya   # writes owners.toml
+make owners                          # after adding, removing or renaming steps
 ./pm.py check                        # bad references, cycles, disagreement with stub.args
 ./pm.py md                           # markdown table for an email or a page
-make pull                            # fold changes made on the page into blocks.toml
+make pull                            # fold status changes made on the page into blocks.toml
 make site                            # optional: refresh the page's fallback copy
 ```
 
-The project page reads `blocks.toml` from `main` of this repo on GitHub each
-time it loads, so pushing here updates it; GitHub caches the file for about
+The project page reads `blocks.toml` and `owners.toml` from `main` of this
+repo on GitHub each time it loads, so pushing here updates it; GitHub caches the file for about
 five minutes. A local Jekyll build of the site reads the checkout beside it
-instead (`../yolov8-project`, or `TRACKER_TOML=path`) and rebuilds when the
-file changes. `make site` only refreshes `_data/radhard_cnn/tasks.json` in the
+instead (`../yolov8-project`, or `TRACKER_TOML=path`) and rebuilds when
+either file changes. `make site` only refreshes `_data/radhard_cnn/tasks.json` in the
 site checkout (`SITE=` overrides the path), which the page shows when GitHub
 cannot be reached.
 

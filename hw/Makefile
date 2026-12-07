@@ -110,10 +110,14 @@ next:
 # The project page reads blocks.toml from GitHub; `site` only refreshes its fallback copy.
 SITE ?= /home/mgong2/tools/mg-04.github.io
 STATE ?= https://raw.githubusercontent.com/mg-04/mg-04.github.io/pm-state/radhard-cnn.json
-.PHONY: site pull
-# Fold status and owner changes made on the page back into blocks.toml.
+.PHONY: site pull owners
+# Fold status changes made on the page back into blocks.toml.
 pull:
 	@./pm.py pull $(STATE)
+
+# Rebuild owners.toml after adding, removing or renaming steps; names are kept.
+owners:
+	@./pm.py owners
 
 site:
 	@./pm.py check

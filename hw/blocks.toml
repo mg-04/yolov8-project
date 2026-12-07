@@ -1,7 +1,7 @@
 # Work tracker and research log, read by ./pm.py and by the project page.
 # A track is a path; its steps run in file order.
 #   [track]        title, goal
-#   [track.step]   title, type, status, owner, note, needs, files
+#   [track.step]   title, type, status, note, needs, files. Owners are in owners.toml.
 #   [[log]]        date, kind, title, body; optional step and links. Add new entries at the end.
 #   type    research | decision | design | rtl | hardware | verify | test
 #           rtl is Verilog on the die; hardware is anything else that gets built
@@ -17,48 +17,42 @@
 
 [datapath]
 title = "Datapath protection"
-goal = "Catch a wrong result coming out of the arithmetic"
+goal = "Catch an upset in the compute path"
 
 [datapath.survey]
 title = "Survey protection schemes"
 type = "research"
 status = "done"
-owner = ""
 note = "Duplication, activation clipping, interval shadow, output bound and ABFT compared in analysis/fp16."
 
 [datapath.mechanism]
 title = "Choose ABFT"
 type = "decision"
 status = "doing"
-owner = ""
 note = "Checksum-based check, proposed. Confirmed with Ken."
 
 [datapath.abft-fp]
 title = "ABFT on FP"
 type = "research"
 status = "doing"
-owner = ""
 note = "An exact check needs a fixed-point accumulator of 42 to 58 bits. Left: rerun on the weights the chip loads, and simulate the checksum on the real loop order."
 
 [datapath.format]
 title = "MAC lanes"
 type = "decision"
 status = "todo"
-owner = ""
 note = "Proposed: FP16 storage, about 60-bit exact accumulator, lanes across output channels so the checksum also covers weights. Input activations still need their own cover."
 
 [datapath.model]
 title = "SW model"
 type = "design"
 status = "todo"
-owner = ""
 note = "Bit-accurate reference"
 
 [datapath.hardware]
 title = "Datapath HW"
 type = "rtl"
 status = "todo"
-owner = ""
 files = ["rtl/mac/mac_array.v", "rtl/mac/golden.v"]
 note = "Custom Verilog: arithmetic lanes, a checksum lane and the compare."
 
@@ -66,7 +60,6 @@ note = "Custom Verilog: arithmetic lanes, a checksum lane and the compare."
 title = "Simulation"
 type = "verify"
 status = "todo"
-owner = ""
 
 [weights]
 title = "Weight memory protection"
@@ -76,7 +69,6 @@ goal = "Catch or correct a flipped bit in a stored weight"
 title = "Survey weight protection"
 type = "research"
 status = "done"
-owner = ""
 note = "ECC, range checks, check bits hidden in the mantissa, per-channel checksums. Range check: the top exponent bit is never set in a trained weight; a per-channel bound catches most of the rest."
 files = [
   "../src/weightSentry.py",
@@ -89,7 +81,6 @@ files = [
 title = "Checked read path"
 type = "rtl"
 status = "done"
-owner = ""
 files = [
   "rtl/check/sentry_check.v",
   "rtl/check/secded.v",
@@ -105,14 +96,12 @@ note = "Range check and ECC on every weight read. Implemented and verified."
 title = "Mantissa check-bit cost"
 type = "research"
 status = "done"
-owner = ""
 note = "Hiding check bits in the low mantissa bits. 2 bits: 4 of 638 detections change. 5 bits: roughly 4 to 7 percent."
 
 [weights.multibit]
 title = "Multi-bit prootectioon"
 type = "research"
 status = "todo"
-owner = ""
 note = "Compare the modes when several bits flip at once."
 files = ["../analysis/multibit/README.md", "../analysis/multibit/accum_sweep.py"]
 
@@ -120,14 +109,12 @@ files = ["../analysis/multibit/README.md", "../analysis/multibit/accum_sweep.py"
 title = "Choose protectino mode*s* and ECC width"
 type = "decision"
 status = "todo"
-owner = ""
 note = "Extra SRAM bits, not area. ECC per 16-bit weight adds 6 check bits (37.5 percent); per 128-bit row adds 9 (7 percent) but corrects one bit per row instead of one per weight. Biases need a separate choice; see the note."
 
 [weights.selectable]
 title = "Selectable read path"
 type = "rtl"
 status = "todo"
-owner = ""
 note = "One read path that MUXes between the chosen modes."
 
 [host]
@@ -138,20 +125,17 @@ goal = "**Robust** host that loads weights and drives recovery"
 title = "Survey host options"
 type = "research"
 status = "todo"
-owner = ""
 note = "Hardened cores, on the die or on the board, and what the group can reuse."
 
 [host.choice]
 title = "SPI or rad-hard CPU"
 type = "decision"
 status = "todo"
-owner = ""
 
 [host.protocol]
 title = "Host protocol"
 type = "design"
 status = "todo"
-owner = ""
 note = "Load, readback and recovery commands. The SPI register map exists; readback and recovery are missing."
 files = ["rtl/control/spi_cfg.v"]
 
@@ -159,13 +143,11 @@ files = ["rtl/control/spi_cfg.v"]
 title = "Host hardware or IP"
 type = "hardware"
 status = "todo"
-owner = ""
 
 [host.recovery]
 title = "Fault Recovery flow"
 type = "hardware"
 status = "todo"
-owner = ""
 needs = ["datapath.hardware"]
 note = "Reload a weight or recompute a tile after a detected fault."
 
@@ -177,7 +159,6 @@ goal = "Run a pass, and walk the layer to feed the arithmetic"
 title = "Sequencer and top"
 type = "rtl"
 status = "done"
-owner = ""
 files = [
   "rtl/control/ctrl.v",
   "rtl/control/spi_cfg.v",
@@ -189,7 +170,6 @@ files = [
 title = "Loop order and kernels"
 type = "decision"
 status = "todo"
-owner = ""
 note = """
 Find the loop order to maximize our MAC unit usage (depends on the layers of YOLO) and minimize addressing overhead
 - Also memory banking and partitioning
@@ -200,7 +180,6 @@ Find the loop order to maximize our MAC unit usage (depends on the layers of YOL
 title = "Addressing"
 type = "rtl"
 status = "todo"
-owner = ""
 needs = ["datapath.format"]
 files = ["rtl/control/addrgen.v", "rtl/mac/actwin.v"]
 note = "Address generation and the activation window."
@@ -209,14 +188,12 @@ note = "Address generation and the activation window."
 title = "Harden control"
 type = "rtl"
 status = "todo"
-owner = ""
 note = "Triplicate (?) the sequencer and address state."
 
 [engine.chip]
 title = "Whole-chip simulation"
 type = "verify"
 status = "todo"
-owner = ""
 note = "A smoke test of SPI and the sequencer runs today."
 needs = ["datapath.verify"]
 
@@ -228,7 +205,6 @@ goal = "Produce faults on demand, so coverage can be measured without a beam"
 title = "Fault model"
 type = "research"
 status = "done"
-owner = ""
 note = "From the software campaigns. 18,432 injections: risk concentrates in the top exponent bit, and most  other corruption is silent."
 files = [
   "../src/campaign.py",
@@ -241,14 +217,12 @@ files = [
 title = "Weight-read injector (XOR)"
 type = "rtl"
 status = "done"
-owner = ""
 files = ["rtl/readpath/fault_inject.v"]
 
 [inject.counters]
 title = "Error event counters"
 type = "rtl"
 status = "todo"
-owner = ""
 note = "Counts caught, missed and false events. Nothing blocks this."
 files = ["rtl/control/counters.v"]
 
@@ -256,14 +230,12 @@ files = ["rtl/control/counters.v"]
 title = "Datapath Injection"
 type = "design"
 status = "todo"
-owner = ""
 note = "Where to inject: product, accumulator and input activation."
 
 [inject.datapath]
 title = "Datapath Injection"
 type = "rtl"
 status = "todo"
-owner = ""
 needs = ["datapath.hardware"]
 
 [cell]
@@ -274,21 +246,18 @@ goal = "(km's idea, optioonal) Use a stronger SRAM cell for the bits that matter
 title = "Prior art"
 type = "research"
 status = "todo"
-owner = ""
 note = "Mixed-cell SRAM arrays built for radiation."
 
 [cell.columns]
 title = "Choose columns"
 type = "decision"
 status = "todo"
-owner = ""
 note = "Which bit columns get the robust cell. The top exponent bit dominates the risk, but in weights it is already gated for free."
 
 [cell.array]
 title = "Cell array design"
 type = "design"
 status = "todo"
-owner = ""
 needs = ["weights.modes"]
 note = "A custom column in the macro, or a separate small array."
 
@@ -300,7 +269,6 @@ goal = "From gates to a layout that passes checks"
 title = "Synthesis and PD flow"
 type = "design"
 status = "todo"
-owner = ""
 note = "With timing constraints."
 files = ["syn/src/synth.py"]
 
@@ -308,7 +276,6 @@ files = ["syn/src/synth.py"]
 title = "Weight SRAM macro"
 type = "design"
 status = "todo"
-owner = ""
 needs = ["weights.modes", "cell.columns"]
 files = ["model/sram_22b.v"]
 
@@ -316,7 +283,6 @@ files = ["model/sram_22b.v"]
 title = "The great future..."
 type = "design"
 status = "todo"
-owner = ""
 
 [beam]
 title = "Bring-up and beam test"
@@ -326,28 +292,24 @@ goal = "Measure real upsets and compare them with injected ones"
 title = "Bring-up script"
 type = "test"
 status = "todo"
-owner = ""
 note = "Runs from a PC over SPI."
 
 [beam.board]
 title = "Test board"
 type = "design"
 status = "todo"
-owner = ""
 note = "With a current monitor and remote power cycle."
 
 [beam.plan]
 title = "Beam plan"
 type = "decision"
 status = "todo"
-owner = ""
 note = "Facility, particle and date."
 
 [beam.fpga]
 title = "FPGA host"
 type = "hardware"
 status = "todo"
-owner = ""
 needs = ["host.choice"]
 note = "Drives the chip during beam runs."
 
@@ -355,7 +317,6 @@ note = "Drives the chip during beam runs."
 title = "Beam campaign"
 type = "test"
 status = "todo"
-owner = ""
 needs = ["tapeout.layout"]
 note = "Compare injected error rates with real ones."
 
