@@ -26,7 +26,7 @@ status = "done"
 note = "Duplication, activation clipping, interval shadow, output bound and ABFT compared in analysis/fp16."
 
 [datapath.mechanism]
-title = "Choose ABFT"
+title = "Confirm ABFT"
 type = "decision"
 status = "doing"
 note = "Checksum-based check, proposed. Confirmed with Ken."
@@ -35,13 +35,22 @@ note = "Checksum-based check, proposed. Confirmed with Ken."
 title = "ABFT on FP"
 type = "research"
 status = "doing"
-note = "An exact check needs a fixed-point accumulator of 42 to 58 bits. Left: rerun on the weights the chip loads, and simulate the checksum on the real loop order."
+note = """
+An exact check needs a fixed-point accumulator of 42 to 58 bits. 
+- TODO: rerun on the weights the chip loads, and simulate the checksum on the real loop order.
+"""
 
 [datapath.format]
 title = "MAC lanes"
 type = "decision"
 status = "todo"
-note = "Proposed: FP16 storage, about 60-bit exact accumulator, lanes across output channels so the checksum also covers weights. Input activations still need their own cover."
+note = """
+How large shall we make the MAC lanes?
+- Proposed: 1x16 lanes across output channels plus 2 checksum lanes
+    - + about 60-bit exact accumulator in the end
+- Can also make it nx(16+2check) lanes
+- Discuss with km potentially
+"""
 
 [datapath.model]
 title = "SW model"
@@ -240,7 +249,7 @@ needs = ["datapath.hardware"]
 
 [cell]
 title = "Robust memory cell"
-goal = "(km's idea, optioonal) Use a stronger SRAM cell for the bits that matter"
+goal = "(km's idea, optional) Use a stronger SRAM cell for the bits that matter"
 
 [cell.priorart]
 title = "Prior art"
@@ -332,7 +341,7 @@ body = """
 ABFT checksum
 - Huang and Abraham, IEEE TC 1984 https://doi.org/10.1109/TC.1984.1676475
 - Zhao et al., FT-CNN, TPDS 2021 https://arxiv.org/abs/2003.12203
-Interval checking, CosmIC chip
+Interval bound checking, CosmIC chip by Larry
 - Tang, Franchetti, Mai et al., HPEC 2025 https://users.ece.cmu.edu/~franzf/papers/2025_HPEC_Tang_L.pdf
 Activation range restriction
 - Chen et al., Ranger, DSN 2021 https://arxiv.org/abs/2003.13874
@@ -507,9 +516,10 @@ step = "datapath.abft-fp"
 title = "An exact accumulator for FP needs 42 to 58 bits"
 body = """
 FP16 storage with a **fixed-point accumulator**, rounded once at the end.
-Weights and activations both reach subnormals in nearly every layer, but
+- Weights and activations both reach subnormals in nearly every layer, but
 the largest accumulated magnitude stays below 2^6, so an exact window fits
-in about 60 bits for all 64 layers. (Measured on unfused weights, 32 images.)
+in about 60 bits for all 64 layers. 
+- Measured on unfused weights, 32 images.
 """
 
 [[log]]
@@ -541,4 +551,34 @@ Open
 - Rerun in FP16, and decide where biases are stored on the chip
 Source
 - analysis/sentry/README.md, section Biases https://github.com/mg-04/yolov8-project/blob/main/analysis/sentry/README.md#biases
+"""
+
+[[log]]
+date = "2026-12-07"
+kind = "reference"
+step = "engine.loops"
+title = "Papers on loop order for CNN accelerators"
+body = """
+Loop unrolling, tiling and interchange on FPGA
+- Zhang et al., FPGA 2015 https://doi.org/10.1145/2684746.2689060
+Loop order against buffer size and memory access
+- Ma et al., FPGA 2017 https://doi.org/10.1145/3020078.3021736
+"""
+
+
+[[log]]
+date = "2026-12-08"
+kind = "reference"
+step = "datapath.format"
+title = "MAC arrays in taped-out CNN accelerators"
+body = """
+One unit per output channel (closest to ours)
+- Origami, 65 nm: sum-of-products units, each owning its output channels https://arxiv.org/abs/1512.04295
+Arrays of MAC units
+- Eyeriss, 65 nm: 168 processing elements in a 12 by 14 array https://doi.org/10.1109/JSSC.2016.2616357
+- Moons and Verhelst, 40 nm: 256 parallel processing units https://arxiv.org/abs/1606.05094
+- Envision, 28 nm, its successor https://doi.org/10.1109/ISSCC.2017.7870353
+- Thinker: reconfigurable hybrid neural network processor https://doi.org/10.1109/JSSC.2017.2778281
+Open RTL to read
+- NVDLA convolution MAC https://github.com/nvdla/hw
 """
