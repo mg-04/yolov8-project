@@ -103,7 +103,7 @@ Details, open decisions and the work tracker are in
 
 **Taking a step:** the [tracker page](https://mg-04.github.io/projects/radhard-cnn/)
 shows the work. Put your name on a line of
-[hw/owners.toml](https://github.com/mg-04/yolov8-project/edit/main/hw/owners.toml)
+[owners.toml](https://github.com/mg-04/yolov8-project/edit/main/owners.toml)
 and commit to `main`.
 
 ---

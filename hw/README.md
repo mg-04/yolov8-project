@@ -49,7 +49,7 @@ hw/
 ├── syn/                      synth.py, synth_results.json (tracked, cited)
 ├── par/ pwr/                 empty until the flow starts
 ├── blocks.toml  pm.py        work tracker
-├── owners.toml               who is on which step
+├── owners.toml               link to ../owners.toml, who is on which step
 └── Makefile
 ```
 
@@ -221,9 +221,9 @@ decision, then the hardware. The research log is in the same file, as
 `[[log]]` entries at the end; an entry with `step = "track.step"` shows on
 that card. `pm.py` reads it.
 
-Who is on each step is in [owners.toml](owners.toml), one line per step. To
+Who is on each step is in [owners.toml](../owners.toml) at the repo root (linked here as `hw/owners.toml`), one line per step. To
 take a step, put your name between its quotes and commit to `main`;
-[GitHub's editor](https://github.com/mg-04/yolov8-project/edit/main/hw/owners.toml)
+[GitHub's editor](https://github.com/mg-04/yolov8-project/edit/main/owners.toml)
 does it without a clone.
 
 ```sh

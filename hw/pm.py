@@ -18,7 +18,7 @@ import argparse, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(HERE, "blocks.toml")
-OWNERS = os.path.join(HERE, "owners.toml")
+OWNERS = os.path.join(os.path.dirname(HERE), "owners.toml")  # repo root; hw/owners.toml links to it
 STUBS = os.path.join(HERE, "rtl", "stub.args")
 STATUSES = ("todo", "doing", "review", "done")
 TYPES = ("research", "decision", "design", "rtl", "hardware", "verify", "test")

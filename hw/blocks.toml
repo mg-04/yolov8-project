@@ -115,7 +115,7 @@ note = "Compare the modes when several bits flip at once."
 files = ["../analysis/multibit/README.md", "../analysis/multibit/accum_sweep.py"]
 
 [weights.modes]
-title = "Choose protectino mode*s* and ECC width"
+title = "Choose protection mode*s* and ECC width"
 type = "decision"
 status = "todo"
 note = "Extra SRAM bits, not area. ECC per 16-bit weight adds 6 check bits (37.5 percent); per 128-bit row adds 9 (7 percent) but corrects one bit per row instead of one per weight. Biases need a separate choice; see the note."

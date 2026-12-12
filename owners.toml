@@ -1,1 +1,59 @@
-hw/owners.toml
+# Who is working on what. The project page shows these names.
+# To take a step, put your name between its quotes and commit to main.
+# Several people: "aditi, ananya". Status and notes are in blocks.toml.
+# ./pm.py owners rebuilds this list after steps change; names are kept.
+
+# Datapath protection
+datapath.survey    = "Ming"       # Survey protection schemes
+datapath.mechanism = "Ming"       # Confirm ABFT
+datapath.abft-fp   = ""           # ABFT on FP
+datapath.format    = ""           # MAC lanes
+datapath.model     = ""           # SW model
+datapath.hardware  = ""           # Datapath HW
+datapath.verify    = ""           # Simulation
+
+# Weight memory protection
+weights.survey     = "Ming"       # Survey weight protection
+weights.readpath   = "Silvia"     # Checked read path
+weights.zerospace  = "Ming"       # Mantissa check-bit cost
+weights.multibit   = "Ming"       # Multi-bit prootectioon
+weights.modes      = ""           # Choose protection mode*s* and ECC width
+weights.selectable = ""           # Selectable read path
+
+# Rad-hard host
+host.survey        = ""           # Survey host options
+host.choice        = ""           # SPI or rad-hard CPU
+host.protocol      = ""           # Host protocol
+host.hardware      = ""           # Host hardware or IP
+host.recovery      = ""           # Fault Recovery flow
+
+# Control and datapath addressing
+engine.sequencer   = "Ming"       # Sequencer and top
+engine.loops       = ""           # Loop order and kernels
+engine.addressing  = ""           # Addressing
+engine.tmr         = ""           # Harden control
+engine.chip        = ""           # Whole-chip simulation
+
+# Fault injection
+inject.model       = "Ming"       # Fault model
+inject.weights     = "Silvia"     # Weight-read injector (XOR)
+inject.counters    = ""           # Error event counters
+inject.plan        = ""           # Datapath Injection
+inject.datapath    = ""           # Datapath Injection
+
+# Robust memory cell
+cell.priorart      = ""           # Prior art
+cell.columns       = ""           # Choose columns
+cell.array         = ""           # Cell array design
+
+# Tapeout
+tapeout.synth      = ""           # Synthesis and PD flow
+tapeout.sram       = ""           # Weight SRAM macro
+tapeout.layout     = ""           # The great future...
+
+# Bring-up and beam test
+beam.script        = ""           # Bring-up script
+beam.board         = ""           # Test board
+beam.plan          = ""           # Beam plan
+beam.fpga          = ""           # FPGA host
+beam.campaign      = ""           # Beam campaign
