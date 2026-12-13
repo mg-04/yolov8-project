@@ -9,7 +9,7 @@
 #   source setup.sh --rtl        RTL/C++ toolchain only
 #
 # Part 1 is Python (model, fault-injection campaigns, vector generation).
-# Part 2 is the RTL and C++ toolchain (Verilator, VCS, Yosys).
+# Part 2 is the RTL toolchain (VCS, Yosys; Verilator is optional).
 # The two are independent: you can do RTL work without Python and vice versa,
 # except that `make vectors` regenerates test vectors from the Python model.
 
@@ -159,7 +159,7 @@ setup_rtl() {
     if command -v verilator >/dev/null 2>&1; then
         ok "verilator" "$(verilator --version 2>&1 | head -1)"
     else
-        bad "verilator" "not found -- needed by 'make test'"
+        warn "verilator" "not found -- only 'make lint-top' and 'make test-verilator' need it"
     fi
 
     # Yosys is not packaged on these hosts; it comes from a VTR build. Point
@@ -176,7 +176,7 @@ setup_rtl() {
 
     command -v g++ >/dev/null 2>&1 \
         && ok "g++" "$(g++ -dumpversion)" \
-        || bad "g++" "not found -- Verilator compiles its output with it"
+        || warn "g++" "not found -- only Verilator needs it"
 
     # SAED32 EDK: standard cells, IO pads and SRAM macros, for gate-level
     # simulation and power once there is a netlist.

@@ -7,18 +7,16 @@
 # same vectors run against the synthesised and placed netlists once a
 # gate-level simulator is available.
 #
-# Verilator 4.028 has no --build, so the generated makefile is invoked
-# directly, and --exe needs an absolute path to the harness.
-
+# Every test runs under VCS. `source setup.sh` puts vcs on PATH via the ece240
+# script, which picks the release matching the OS; the fallback below is
+# RHEL 8 only. Verilator is optional: `make test-verilator` runs the same
+# vectors through the C++ harness, and `make lint-top` lints with it.
 VERILATOR ?= verilator
-# The SV testbench needs VCS, not Verilator: hierarchical force/release,
-# #delays and 4-state compares. `source setup.sh` puts vcs on PATH via the
-# ece240 script, which picks the release matching the OS; the fallback below is
-# RHEL 8 only.
 VCS ?= $(shell command -v vcs 2>/dev/null || \
          echo /afs/ece.cmu.edu/support/synopsys/synopsys.release/T-Foundation/vcs/T-2022.06/bin/vcs)
 RTL       := rtl/check/sentry_check.v
-TB        := verif/src/tb_sentry_check.cpp
+TB        := verif/src/tb_sentry_check.sv
+TB_CPP    := verif/src/tb_sentry_check.cpp
 DATA      := verif/data
 BUILD     := verif/rtl
 READ_RTL  := $(RTL) rtl/check/secded.v rtl/check/bound_table.v \
@@ -36,10 +34,11 @@ EXP_W  ?= 8
 MANT_W ?= 23
 REPAIR ?= 0
 
-.PHONY: test test-read vectors synth clean
-.PRECIOUS: $(BUILD)/%/sim
+.PHONY: test test-verilator test-read vectors synth clean
+.PRECIOUS: $(BUILD)/%/simv $(BUILD)/%/sim
 
 test: $(addprefix run-,$(MODES))
+test-verilator: $(addprefix vrun-,$(MODES))
 
 test-read: $(BUILD)/read/simv
 	@cd $(BUILD)/read && ./simv -q
@@ -49,13 +48,27 @@ $(BUILD)/read/simv: $(READ_RTL) $(READ_TB)
 	@cd $(BUILD)/read && $(VCS) -sverilog -full64 -q -top tb_weight_read_check \
 	  -o simv $(addprefix $(abspath .)/,$(READ_RTL) $(READ_TB))
 
-run-%: $(BUILD)/%/sim
+run-%: $(BUILD)/%/simv
+	@printf '%-6s ' $*
+	@cd $(BUILD)/$* && ./simv -q +vec=$(abspath $(DATA)/$*.vec) | tee run.log
+	@grep -q 'mismatches  OK$$' $(BUILD)/$*/run.log   # simv exits 0 even after $$fatal
+
+$(BUILD)/%/simv: $(RTL) $(TB)
+	@mkdir -p $(BUILD)/$*
+	@cd $(BUILD)/$* && $(VCS) -sverilog -full64 -q -top tb_sentry_check -o simv \
+	  -pvalue+tb_sentry_check.MODE=$(MODE_$*) -pvalue+tb_sentry_check.EXP_W=$(EXP_W) \
+	  -pvalue+tb_sentry_check.MANT_W=$(MANT_W) -pvalue+tb_sentry_check.REPAIR=$(REPAIR) \
+	  $(addprefix $(abspath .)/,$(RTL) $(TB)) > compile.log 2>&1 || { cat compile.log; exit 1; }
+
+# Verilator 4.028 has no --build, so the generated makefile is invoked
+# directly, and --exe needs an absolute path to the harness.
+vrun-%: $(BUILD)/%/sim
 	@printf '%-6s ' $*
 	@./$< $(DATA)/$*.vec
 
-$(BUILD)/%/sim: $(RTL) $(TB)
+$(BUILD)/%/sim: $(RTL) $(TB_CPP)
 	@mkdir -p $(BUILD)/$*
-	@$(VERILATOR) --cc $(RTL) --exe $(abspath $(TB)) --top-module sentry_check \
+	@$(VERILATOR) --cc $(RTL) --exe $(abspath $(TB_CPP)) --top-module sentry_check \
 	  -GMODE=$(MODE_$*) -GEXP_W=$(EXP_W) -GMANT_W=$(MANT_W) -GREPAIR=$(REPAIR) \
 	  --Mdir $(BUILD)/$* -o sim -Wno-fatal
 	@$(MAKE) -s -C $(BUILD)/$* -f Vsentry_check.mk sim

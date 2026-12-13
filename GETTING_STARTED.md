@@ -25,7 +25,7 @@ Then verify:
 python -c "import weightSentry, torch; print(torch.cuda.is_available())"
 
 cd hw
-make test        # Verilator: 1920 vectors x 4 bound modes vs the Python model
+make test        # VCS: 1920 vectors x 4 bound modes vs the Python model
 make test-read   # VCS: read path, SECDED, TMR vote, fault injection
 make test-top    # VCS: chip top over SPI, bound write, sequencer
 ```
@@ -81,10 +81,9 @@ the venv location, set `YOLOV8_VENV`. CPU-only machines should drop the two
 
 | tool | where it comes from | needed for |
 |---|---|---|
-| **Verilator** 4.028 | `/usr/bin`, already installed | `make test` |
-| **VCS** T-2022.06 / Y-2026.03 | `source setup.sh` runs the ece240 setup script | `make test-read`, `make test-top` |
+| **VCS** T-2022.06 / Y-2026.03 | `source setup.sh` runs the ece240 setup script | `make test`, `make test-read`, `make test-top` |
 | **Yosys** | a VTR build; `setup.sh` falls back to a shared AFS copy | `make synth` |
-| **g++** | `/usr/bin`, already installed | Verilator compiles its C++ output |
+| **Verilator** 4.028, **g++** | optional; `/usr/bin` on the group workstation | `make lint-top`, `make test-verilator` |
 | **SAED32 EDK** | `$SAED32_EDK`, set by `setup.sh` | gate-level sim and power, later |
 
 Stage layout under `hw/`, following `ece725/digital/gcd` — one directory per
@@ -102,28 +101,20 @@ Make targets:
 
 ```bash
 cd hw
-make test        # Verilator equivalence suite against the Python
+make test        # VCS equivalence suite against the Python
 make test-read   # VCS read-path testbench
 make test-top    # VCS chip top: SPI, bound write, sequencer
-make lint-top    # must always pass
+make lint-top    # Verilator lint of the top; must pass before a merge
 make vectors     # regenerate verif/data/*.vec from the Python model (needs Part 1)
 make synth       # Yosys gate counts -> syn/synth_results.json
 make clean
 ```
 
-### Why two simulators
+### Verilator is optional
 
-They are not interchangeable. Verilator is a **cycle-based** Verilog-to-C++
-compiler: fast, but 2-state, it ignores `#delay`s, and it has no
-`force`/`release`. That is fine for `sentry_check`, which is combinational and
-driven from a C++ harness over 7,680 vectors.
-
-`tb_weight_read_check.sv` needs an **event-driven** simulator: it has clocked
-config writes, `#1` settling between stimulus and check, 4-state `!==`
-comparisons, and a hierarchical `force` into one TMR bank to prove the majority
-vote masks a stored upset. Verilator 4.028 cannot do any of those — it would
-silently drop the delays and appear to pass. Icarus Verilog could do most of it
-but not the `force`, and VCS is a superset of Icarus, so Icarus is not installed.
+Every test runs under VCS, so a machine without Verilator is fine. Two extra
+targets use it where it is installed: `make test-verilator` runs the same
+vectors through a C++ harness, and `make lint-top` lints the chip top.
 
 ## Pick up a step
 

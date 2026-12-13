@@ -56,10 +56,10 @@ hw/
 ## Run
 
 ```sh
-make test         # bound check, four modes, against the checked-in vectors (Verilator)
+make test         # bound check, four modes, against the checked-in vectors (VCS)
 make test-read    # FP16 read path, ECC faults, bound voting (VCS)
 make test-top     # SPI config, bound write, status readback, sequencer (VCS)
-make lint-top     # must always pass
+make lint-top     # must always pass (needs Verilator)
 make stubs        # blocks still stubbed
 make synth        # 16 variants -> syn/synth_results.json (Yosys)
 make status       # work tracker
