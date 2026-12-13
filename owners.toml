@@ -6,7 +6,7 @@
 # Datapath protection
 datapath.survey    = "Ming"       # Survey protection schemes
 datapath.mechanism = "Ming"       # Confirm ABFT
-datapath.abft-fp   = ""           # ABFT on FP
+datapath.abft-fp   = "Ming"           # ABFT on FP
 datapath.format    = "Angela"           # MAC lanes
 datapath.model     = ""           # SW model
 datapath.hardware  = ""           # Datapath HW
@@ -16,13 +16,13 @@ datapath.verify    = ""           # Simulation
 weights.survey     = "Ming"       # Survey weight protection
 weights.readpath   = "Silvia"     # Checked read path
 weights.zerospace  = "Ming"       # Mantissa check-bit cost
-weights.multibit   = "Ming"       # Multi-bit prootectioon
-weights.modes      = ""           # Choose protection mode*s* and ECC width
+weights.multibit   = "Marina"       # Multi-bit prootectioon
+weights.modes      = "Marina"           # Choose protection mode*s* and ECC width
 weights.selectable = ""           # Selectable read path
 
 # Rad-hard host
-host.survey        = ""           # Survey host options
-host.choice        = ""           # SPI or rad-hard CPU
+host.survey        = "Shirley"           # Survey host options
+host.choice        = "Shirley"           # SPI or rad-hard CPU
 host.protocol      = ""           # Host protocol
 host.hardware      = ""           # Host hardware or IP
 host.recovery      = ""           # Fault Recovery flow
