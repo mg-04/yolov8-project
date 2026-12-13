@@ -5,6 +5,8 @@
 
 VCS_SETUP=/afs/ece.cmu.edu/class/ece240/bin/setup_vcs
 YOSYS_AFS=/afs/ece.cmu.edu/usr/mgong2/tools/vtr-verilog-to-routing/build/bin/yosys
+INNOVUS_AFS=/afs/ece.cmu.edu/support/cds/share/image/usr/cds/innovus-21.16/bin/innovus
+PT_AFS=/afs/ece.cmu.edu/support/synopsys/synopsys.release/T-Foundation/prime/T-2022.03-SP2/bin/pt_shell
 SAED=/afs/ece.cmu.edu/support/synopsys/synopsys.release/SAED32_EDK-01312018
 
 missing=0
@@ -39,8 +41,12 @@ else row absent "python3.11" "only make vectors and the Python campaigns"; fi
 
 echo "later flow stages, nothing in the repo calls these yet"
 opt dc_shell "synthesis to a real library"
-opt innovus  "place and route (hw/par)"
-opt pt_shell "timing and power signoff"
+if p=$(have innovus); then row ok innovus "$p"
+elif [ -x "$INNOVUS_AFS" ]; then row ok innovus "$INNOVUS_AFS (added by 'source setup.sh', licence not checked)"
+else row absent innovus "place and route (hw/par)"; fi
+if p=$(have pt_shell); then row ok pt_shell "$p"
+elif [ -x "$PT_AFS" ]; then row ok pt_shell "$PT_AFS (added by 'source setup.sh', licence not checked)"
+else row absent pt_shell "timing and power signoff"; fi
 [ -d "$SAED" ] && row ok "SAED32 EDK" "$SAED" || row absent "SAED32 EDK" "gate-level sim and power"
 
 echo

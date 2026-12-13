@@ -178,6 +178,23 @@ setup_rtl() {
         && ok "g++" "$(g++ -dumpversion)" \
         || warn "g++" "not found -- only Verilator needs it"
 
+    # Later flow stages. Only PATH is set here: licences are not checked, and
+    # Innovus needs a Cadence licence setting this script does not provide.
+    local INNOVUS_BIN=/afs/ece.cmu.edu/support/cds/share/image/usr/cds/innovus-21.16/bin
+    local PT_BIN=/afs/ece.cmu.edu/support/synopsys/synopsys.release/T-Foundation/prime/T-2022.03-SP2/bin
+    local t d
+    for t in innovus:$INNOVUS_BIN pt_shell:$PT_BIN; do
+        d=${t#*:}; t=${t%%:*}
+        if command -v "$t" >/dev/null 2>&1; then
+            ok "$t" "$(command -v "$t")"
+        elif [ -x "$d/$t" ]; then
+            [ "$CHECK_ONLY" = 0 ] && export PATH="$d:$PATH"
+            ok "$t" "$d/$t"
+        else
+            warn "$t" "not found -- not used by any target yet"
+        fi
+    done
+
     # SAED32 EDK: standard cells, IO pads and SRAM macros, for gate-level
     # simulation and power once there is a netlist.
     local SAED=/afs/ece.cmu.edu/support/synopsys/synopsys.release/SAED32_EDK-01312018
