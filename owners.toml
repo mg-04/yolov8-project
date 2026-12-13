@@ -7,7 +7,7 @@
 datapath.survey    = "Ming"       # Survey protection schemes
 datapath.mechanism = "Ming"       # Confirm ABFT
 datapath.abft-fp   = ""           # ABFT on FP
-datapath.format    = ""           # MAC lanes
+datapath.format    = "Angela"           # MAC lanes
 datapath.model     = ""           # SW model
 datapath.hardware  = ""           # Datapath HW
 datapath.verify    = ""           # Simulation
@@ -29,8 +29,8 @@ host.recovery      = ""           # Fault Recovery flow
 
 # Control and datapath addressing
 engine.sequencer   = "Ming"       # Sequencer and top
-engine.loops       = ""           # Loop order and kernels
-engine.addressing  = ""           # Addressing
+engine.loops       = "Angela"           # Loop order and kernels
+engine.addressing  = "Angela"           # Addressing
 engine.tmr         = ""           # Harden control
 engine.chip        = ""           # Whole-chip simulation
 
