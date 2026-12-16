@@ -35,9 +35,9 @@ engine.tmr         = ""           # Harden control
 engine.chip        = ""           # Whole-chip simulation
 
 # Fault injection
-inject.model       = "Ming"       # Fault model
-inject.weights     = "Silvia"     # Weight-read injector (XOR)
-inject.counters    = ""           # Error event counters
+inject.model       = "Ming, Ethan"       # Fault model
+inject.weights     = "Silvia, Ethan"     # Weight-read injector (XOR)
+inject.counters    = "Ethan"           # Error event counters
 inject.plan        = ""           # Datapath Injection
 inject.datapath    = ""           # Datapath Injection
 
